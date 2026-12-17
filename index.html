@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="全文コピー">
+  <meta name="theme-color" content="#f5f7fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Crect x='22' y='22' width='26' height='28' rx='4' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Cpath d='M16 40V18a4 4 0 0 1 4-4h20' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <title>テキスト全文コピー</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --primary: #2563eb;
+      --primary-active: #1d4ed8;
+      --success: #16a34a;
+      --danger-bg: #fee2e2;
+      --danger-text: #b91c1c;
+      --toast-bg: #1f2937;
+      --toast-text: #ffffff;
+      --toast-accent: #60a5fa;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121417;
+        --surface: #1e2126;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --border: #374151;
+        --primary: #3b82f6;
+        --primary-active: #2563eb;
+        --success: #22c55e;
+        --danger-bg: #3b1d1d;
+        --danger-text: #fca5a5;
+        --toast-bg: #2c313a;
+        --toast-text: #f9fafb;
+        --toast-accent: #93c5fd;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    }
+
+    .app {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      max-width: 720px;
+      margin: 0 auto;
+      padding:
+        max(12px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(14px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+      gap: 10px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .title-area {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    h1 {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .char-count {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clear-btn {
+      padding: 6px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background-color: var(--surface);
+      color: var(--text);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s, opacity 0.15s;
+    }
+
+    .clear-btn:active:not(:disabled) {
+      background-color: var(--danger-bg);
+      color: var(--danger-text);
+      border-color: var(--danger-text);
+    }
+
+    .clear-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    main {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+
+    textarea {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      padding: 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background-color: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 16px;
+      line-height: 1.6;
+      resize: none;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus {
+      border-color: var(--primary);
+    }
+
+    textarea::placeholder {
+      color: var(--muted);
+    }
+
+    footer {
+      flex-shrink: 0;
+    }
+
+    .copy-btn {
+      width: 100%;
+      min-height: 56px;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 12px;
+      background-color: var(--primary);
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s, transform 0.08s, opacity 0.15s;
+    }
+
+    .copy-btn:active:not(:disabled) {
+      background-color: var(--primary-active);
+      transform: scale(0.99);
+    }
+
+    .copy-btn.copied {
+      background-color: var(--success);
+    }
+
+    .copy-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(max(14px, env(safe-area-inset-bottom)) + 68px);
+      transform: translateX(-50%) translateY(10px);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      max-width: calc(100% - 28px);
+      padding: 10px 16px;
+      border-radius: 10px;
+      background-color: var(--toast-bg);
+      color: var(--toast-text);
+      font-size: 0.9rem;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s, transform 0.18s;
+      z-index: 10;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .undo-btn {
+      border: none;
+      background: transparent;
+      color: var(--toast-accent);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-area">
+        <h1>テキストコピー</h1>
+        <span id="charCount" class="char-count">0 文字</span>
+      </div>
+      <button id="clearBtn" class="clear-btn" type="button" disabled>クリア</button>
+    </header>
+
+    <main>
+      <textarea
+        id="textInput"
+        placeholder="ここにテキストを入力または貼り付け..."
+        aria-label="コピーしたいテキスト"
+      ></textarea>
+    </main>
+
+    <footer>
+      <button id="copyBtn" class="copy-btn" type="button" disabled>全文コピー</button>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button id="undoBtn" class="undo-btn" type="button" hidden>元に戻す</button>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'simple_copy_app_text_v1';
+      const textInput = document.getElementById('textInput');
+      const charCount = document.getElementById('charCount');
+      const clearBtn = document.getElementById('clearBtn');
+      const copyBtn = document.getElementById('copyBtn');
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      const undoBtn = document.getElementById('undoBtn');
+
+      let copyTimer = null;
+      let toastTimer = null;
+      let lastClearedText = '';
+
+      function loadText() {
+        try {
+          return localStorage.getItem(STORAGE_KEY) || '';
+        } catch (_) {
+          return '';
+        }
+      }
+
+      function saveText(value) {
+        try {
+          if (value) {
+            localStorage.setItem(STORAGE_KEY, value);
+          } else {
+            localStorage.removeItem(STORAGE_KEY);
+          }
+        } catch (_) {
+          // ストレージが使えない環境では無視
+        }
+      }
+
+      function updateUI() {
+        const value = textInput.value;
+        const count = Array.from(value).length;
+        charCount.textContent = `${count} 文字`;
+        const isEmpty = value.length === 0;
+        copyBtn.disabled = isEmpty;
+        clearBtn.disabled = isEmpty;
+      }
+
+      function showToast(message, showUndo = false, duration = 2500) {
+        clearTimeout(toastTimer);
+        toastMsg.textContent = message;
+        undoBtn.hidden = !showUndo;
+        toast.classList.add('show');
+        toastTimer = setTimeout(hideToast, duration);
+      }
+
+      function hideToast() {
+        clearTimeout(toastTimer);
+        toast.classList.remove('show');
+      }
+
+      async function copyText(str) {
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(str);
+            return true;
+          } catch (_) {
+            // 失敗時は下の従来方式にフォールバック
+          }
+        }
+
+        const temp = document.createElement('textarea');
+        temp.value = str;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.top = '-9999px';
+        temp.style.left = '-9999px';
+        temp.style.opacity = '0';
+        temp.style.fontSize = '16px';
+        document.body.appendChild(temp);
+
+        let ok = false;
+        try {
+          try {
+            temp.focus({ preventScroll: true });
+          } catch (_) {
+            temp.focus();
+          }
+          temp.select();
+          temp.setSelectionRange(0, str.length);
+          ok = document.execCommand('copy');
+        } catch (_) {
+          ok = false;
+        } finally {
+          document.body.removeChild(temp);
+        }
+        return ok;
+      }
+
+      textInput.addEventListener('input', () => {
+        saveText(textInput.value);
+        updateUI();
+        if (!undoBtn.hidden && toast.classList.contains('show')) {
+          hideToast();
+        }
+      });
+
+      copyBtn.addEventListener('click', async () => {
+        const value = textInput.value;
+        if (!value) return;
+
+        const success = await copyText(value);
+        if (success) {
+          try {
+            if (navigator.vibrate) navigator.vibrate(25);
+          } catch (_) {}
+
+          clearTimeout(copyTimer);
+          copyBtn.textContent = 'コピーしました！';
+          copyBtn.classList.add('copied');
+          copyTimer = setTimeout(() => {
+            copyBtn.textContent = '全文コピー';
+            copyBtn.classList.remove('copied');
+          }, 1800);
+        } else {
+          showToast('コピーに失敗しました。長押しでコピーしてください。', false, 3500);
+        }
+      });
+
+      clearBtn.addEventListener('click', () => {
+        if (!textInput.value) return;
+        lastClearedText = textInput.value;
+        textInput.value = '';
+        saveText('');
+        updateUI();
+        showToast('入力をクリアしました', true, 5000);
+      });
+
+      undoBtn.addEventListener('click', () => {
+        textInput.value = lastClearedText;
+        saveText(lastClearedText);
+        updateUI();
+        hideToast();
+        textInput.focus();
+      });
+
+      // 起動時に前回の入力を復元
+      textInput.value = loadText();
+      updateUI();
+    })();
+  </script>
+</body>
+</html>
